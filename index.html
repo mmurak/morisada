@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ja">
+	<head>
+		<meta charset="UTF-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1.0">
+		<title>『守貞謾稿』ビューア</title>
+		<link rel="shortcut icon" href="./redKiwiBird.png">
+		<link rel="stylesheet" href="./morisada.css">
+	</head>
+	<body>
+		<header class="toolbar">
+			<div class="app-title">全30巻 総目次</div>
+
+			<div class="toolbar-controls">
+				<div class="toolbar-row">
+					<div class="search-box">
+						<input type="text" id="searchInput" placeholder="目次横断検索（タイトル）… [ / キーでフォーカス]">
+						<button class="search-clear" id="searchClear" title="クリア">×</button>
+					</div>
+					朝倉治彦、柏川修一（編）『守貞謾稿』東京堂出版、1992年より
+				</div>
+
+				<div class="toolbar-row index-jump-group" aria-label="索引ページ指定">
+					<div class="search-box kana-box">
+						<input type="text" id="indexKanaInput" class="kana-input" lang="ja" inputmode="hiragana" placeholder="索引（ひらがな）" autocomplete="off">
+						<button type="button" class="search-clear" id="idxSearchClear" title="クリア">×</button>
+					</div>
+					<div class="search-box page-number-box">
+						<input type="text" id="pageNumberInput" class="num-input" inputmode="numeric" pattern="[0-9０-９  ]*" placeholder="巻/頁番号" autocomplete="off">
+						<button type="button" class="search-clear" id="pageNumberClear" title="クリア">×</button>
+					</div>
+					<button type="button" class="action-btn" id="btnOpenHonkoku">翻刻本を開く</button>
+					<button type="button" class="action-btn" id="btnOpenEiinbon">影印本へのアプローチショット</button>
+				</div>
+			</div>
+		</header>
+
+		<main class="panes">
+			<!-- 左ペイン：巻一覧 -->
+			<section class="pane" id="leftPane">
+				<div class="pane-header">
+					<span id="volPaneTitle">巻一覧</span>
+					<span id="totalStatsLabel" class="badge"></span>
+					<div class="view-toggle">
+						<button id="btnGrid" class="active">グリッド</button>
+						<button id="btnList">リスト</button>
+					</div>
+				</div>
+				<div class="pane-body" id="volContainer"></div>
+			</section>
+
+			<!-- 左右ペイン間のドラッグ用縦棒 -->
+			<div class="splitter" id="paneSplitter" role="separator" aria-orientation="vertical" tabindex="0" title="ドラッグして幅を調整"></div>
+
+			<!-- 右ペイン：項目一覧・詳細 -->
+			<section class="pane pane-detail" id="rightPane">
+				<div class="pane-header">
+					<span id="entryPaneTitle">項目一覧</span>
+					<span id="entryCountBadge" class="badge">0件</span>
+				</div>
+				<div class="pane-body" id="entryContainer"></div>
+			</section>
+		</main>
+
+		<footer class="footer">
+			・使用するには国立国会図書館デジタルコレクションの<a href="https://www.ndl.go.jp/jp/use/digital_transmission/individuals_index.html">個人向けデジタル化資料送信サービス</a>に登録、ログインしておく必要があります。
+		</footer>
+
+		<script src="./assets/morisadaIndex.js"></script>
+		<script src="./scripts/morisada.js"></script>
+	</body>
+</html>
