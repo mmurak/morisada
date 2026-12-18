@@ -391,8 +391,9 @@ searchClear.addEventListener("click", () => {
 // 索引検索フィールド
 indexKanaInput.addEventListener("keydown", (e) => {
 	if (e.key === "Enter") {
+		const target = normalizeHiragana(state.indexKanaQuery);
 		let idx = sakuinFrame.length - 1;
-		while(sakuinFrame[idx] > state.indexKanaQuery)  idx--;
+		while(sakuinFrame[idx] > target)  idx--;
 		openHonkokubonFileWithFrame(5, idx+sakuinOffset, '索引');
 	}
 });
