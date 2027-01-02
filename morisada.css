@@ -525,3 +525,56 @@ mark {
 	flex-shrink: 0;
 	background-color: lightGray;
 }
+
+/* スマートフォンなど画面幅が狭い場合 */
+@media (max-width: 768px) {
+
+	/* 左右から上下に変更 */
+	.panes {
+		--top-pane-ratio: 0.5;
+
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows:
+			calc((100% - 6px) * var(--top-pane-ratio))
+			6px
+			minmax(0, 1fr);
+	}
+
+	/* スプリッターを横棒に変更 */
+	.splitter {
+		width: 100%;
+		height: 6px;
+		cursor: row-resize;
+	}
+
+	.splitter::before {
+		top: -4px;
+		bottom: -4px;
+		left: 0;
+		right: 0;
+	}
+
+	/* ペインの幅を画面いっぱいに */
+	.pane {
+		width: 100%;
+		min-height: 0;
+	}
+
+	/* ツールバーの入力欄を画面幅に合わせる */
+	.index-jump-group {
+		flex-wrap: wrap;
+	}
+
+	.index-jump-group .kana-box {
+		flex: 1 1 180px;
+		width: auto;
+	}
+
+	.index-jump-group .page-number-box {
+		flex: 0 0 120px;
+	}
+
+	.toolbar {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}

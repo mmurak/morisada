@@ -476,83 +476,174 @@ document.addEventListener("keydown", (e) => {
 	}
 });
 
+
 // ==========================================
-// 7. ペイン幅リサイズ（ドラッグ＆localStorage保存・ジャンプ防止）
+// 7. ペイン幅・高さリサイズ
 // ==========================================
 (function initPaneSplitter() {
-	const panesEl = document.querySelector(".panes");
-	const splitterEl = document.getElementById("paneSplitter");
-	if (!panesEl || !splitterEl) return;
+    const panesEl = document.querySelector(".panes");
+    const splitterEl = document.getElementById("paneSplitter");
+    if (!panesEl || !splitterEl) return;
 
-	const STORAGE_KEY_RATIO = "morisada_pane_ratio_h";
-	const MIN_LEFT_WIDTH = 120;
-	const MIN_RIGHT_WIDTH = 120;
-	const SPLITTER_SIZE = 6;
+    const STORAGE_KEY_H = "morisada_pane_ratio_h";
+    const STORAGE_KEY_V = "morisada_pane_ratio_v";
 
-	let isDragging = false;
-	let startX = 0;
-	let startWidth = 0;
+    const MIN_LEFT_WIDTH = 120;
+    const MIN_RIGHT_WIDTH = 120;
+    const MIN_TOP_HEIGHT = 100;
+    const MIN_BOTTOM_HEIGHT = 100;
+    const SPLITTER_SIZE = 6;
 
-	function applySavedRatio() {
-		const saved = parseFloat(localStorage.getItem(STORAGE_KEY_RATIO));
-		if (Number.isFinite(saved) && saved >= 0.05 && saved <= 0.95) {
-			panesEl.style.setProperty("--left-pane-ratio", String(saved));
-		} else {
-			panesEl.style.setProperty("--left-pane-ratio", "0.5");
-		}
-	}
+    let isDragging = false;
+    let dragVertical = false;
 
-	splitterEl.addEventListener("pointerdown", (e) => {
-		isDragging = true;
-		startX = e.clientX;
-		const firstPane = panesEl.querySelector(".pane");
-		const rect = panesEl.getBoundingClientRect();
-		startWidth = firstPane ? firstPane.getBoundingClientRect().width : (rect.width - SPLITTER_SIZE) / 2;
+    let startX = 0;
+    let startY = 0;
+    let startWidth = 0;
+    let startHeight = 0;
 
-		splitterEl.classList.add("is-dragging");
-		document.body.classList.add("is-resizing-panes");
-		splitterEl.setPointerCapture(e.pointerId);
-	});
+    // レイアウト判定
+    function isVerticalMode() {
+        return window.matchMedia("(max-width: 768px)").matches;
+    }
 
-	splitterEl.addEventListener("pointermove", (e) => {
-		if (!isDragging) return;
-		const rect = panesEl.getBoundingClientRect();
-		const available = Math.max(1, rect.width - SPLITTER_SIZE);
-		const maxLeft = Math.max(MIN_LEFT_WIDTH, available - MIN_RIGHT_WIDTH);
-		const nextWidth = Math.min(Math.max(startWidth + (e.clientX - startX), MIN_LEFT_WIDTH), maxLeft);
-		const nextRatio = nextWidth / available;
-		panesEl.style.setProperty("--left-pane-ratio", nextRatio.toFixed(4));
-	});
+    // 保存比率の取得
+    function getSavedRatio(key) {
+        const value = parseFloat(localStorage.getItem(key));
+        return Number.isFinite(value) && value >= 0.05 && value <= 0.95
+            ? value : 0.5;
+    }
 
-	function stopDragging(e) {
-		if (!isDragging) return;
-		isDragging = false;
-		splitterEl.classList.remove("is-dragging");
-		document.body.classList.remove("is-resizing-panes");
-		if (e && splitterEl.hasPointerCapture(e.pointerId)) {
-			splitterEl.releasePointerCapture(e.pointerId);
-		}
+    // 保存比率の適用
+    function applySavedRatio() {
+        panesEl.style.setProperty(
+            "--left-pane-ratio",
+            getSavedRatio(STORAGE_KEY_H)
+        );
 
-		const rect = panesEl.getBoundingClientRect();
-		const firstPane = panesEl.querySelector(".pane");
-		const available = rect.width - SPLITTER_SIZE;
-		if (firstPane && available > 0) {
-			const ratio = Math.min(Math.max(firstPane.getBoundingClientRect().width / available, 0.05), 0.95);
-			localStorage.setItem(STORAGE_KEY_RATIO, ratio.toFixed(4));
-			panesEl.style.setProperty("--left-pane-ratio", ratio.toFixed(4));
-		}
-	}
+        panesEl.style.setProperty(
+            "--top-pane-ratio",
+            getSavedRatio(STORAGE_KEY_V)
+        );
+    }
 
-	splitterEl.addEventListener("pointerup", stopDragging);
-	splitterEl.addEventListener("pointercancel", stopDragging);
+    // ドラッグ開始
+    splitterEl.addEventListener("pointerdown", (e) => {
+        dragVertical = isVerticalMode();
+        isDragging = true;
 
-	// ダブルクリックで50:50にリセット
-	splitterEl.addEventListener("dblclick", () => {
-		localStorage.removeItem(STORAGE_KEY_RATIO);
-		panesEl.style.setProperty("--left-pane-ratio", "0.5");
-	});
+        const firstPane = panesEl.querySelector(".pane");
+        const rect = panesEl.getBoundingClientRect();
 
-	applySavedRatio();
+        startX = e.clientX;
+        startY = e.clientY;
+
+        if (dragVertical) {
+            startHeight = firstPane
+                ? firstPane.getBoundingClientRect().height
+                : (rect.height - SPLITTER_SIZE) / 2;
+        } else {
+            startWidth = firstPane
+                ? firstPane.getBoundingClientRect().width
+                : (rect.width - SPLITTER_SIZE) / 2;
+        }
+
+        splitterEl.classList.add("is-dragging");
+        document.body.classList.add("is-resizing-panes");
+
+        splitterEl.setPointerCapture(e.pointerId);
+    });
+
+    // ドラッグ中
+    splitterEl.addEventListener("pointermove", (e) => {
+        if (!isDragging) return;
+
+        const rect = panesEl.getBoundingClientRect();
+
+        if (dragVertical) {
+            const available = Math.max(1, rect.height - SPLITTER_SIZE);
+            const maxTop = Math.max(
+                MIN_TOP_HEIGHT,
+                available - MIN_BOTTOM_HEIGHT
+            );
+
+            const nextHeight = Math.min(
+                Math.max(
+                    startHeight + (e.clientY - startY),
+                    MIN_TOP_HEIGHT
+                ),
+                maxTop
+            );
+
+            const ratio = nextHeight / available;
+
+            panesEl.style.setProperty(
+                "--top-pane-ratio",
+                ratio.toFixed(4)
+            );
+
+        } else {
+            const available = Math.max(1, rect.width - SPLITTER_SIZE);
+            const maxLeft = Math.max(
+                MIN_LEFT_WIDTH,
+                available - MIN_RIGHT_WIDTH
+            );
+
+            const nextWidth = Math.min(
+                Math.max(
+                    startWidth + (e.clientX - startX),
+                    MIN_LEFT_WIDTH
+                ),
+                maxLeft
+            );
+
+            const ratio = nextWidth / available;
+
+            panesEl.style.setProperty(
+                "--left-pane-ratio",
+                ratio.toFixed(4)
+            );
+        }
+    });
+
+    // ドラッグ終了
+    function finishDrag() {
+        if (!isDragging) return;
+
+        isDragging = false;
+
+        const key = dragVertical ? STORAGE_KEY_V : STORAGE_KEY_H;
+        const property = dragVertical
+            ? "--top-pane-ratio"
+            : "--left-pane-ratio";
+
+        const ratio = panesEl.style.getPropertyValue(property);
+
+        if (ratio) {
+            localStorage.setItem(key, ratio);
+        }
+
+        splitterEl.classList.remove("is-dragging");
+        document.body.classList.remove("is-resizing-panes");
+    }
+
+    splitterEl.addEventListener("pointerup", finishDrag);
+    splitterEl.addEventListener("pointercancel", finishDrag);
+
+    // ダブルクリックで現在の方向を50:50にリセット
+    splitterEl.addEventListener("dblclick", () => {
+        const vertical = isVerticalMode();
+        const key = vertical ? STORAGE_KEY_V : STORAGE_KEY_H;
+        const property = vertical
+            ? "--top-pane-ratio"
+            : "--left-pane-ratio";
+
+        localStorage.removeItem(key);
+        panesEl.style.setProperty(property, "0.5");
+    });
+
+    applySavedRatio();
+
 })();
 
 // ==========================================
